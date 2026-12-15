@@ -131,7 +131,7 @@ SESSION_IDS = [
      "30445277591%3A7AOz645LA8bgpY%3A29%3AAYkbSpzUWpPoaCcUeusPyQMiS3RskrczXPaVpWy4bA",  # Bot 1 - @prvrkengluckyleng sessionid here
     
 ]
-GC_THREAD = "3095568340801633"
+GC_THREAD = "1667126235092354"
 PROXY = ""  # a public socks4 proxy RP tried 2026-11-27 was dead (connect timeouts) - cleared  # set by RP 2026-11-27. Was: optional - route this bot's web traffic via a proxy,
                 # e.g. "socks5h://127.0.0.1:40000" or
                 # "http://user:pass@host:port". Leave "" for your
