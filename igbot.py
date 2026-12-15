@@ -13,7 +13,7 @@
   (from a browser logged in at instagram.com) - same SESSION
   SECTION below, RP pastes them there as usual.
 ====================================================================
-Bot: @prvrkengluckyleng  |  Owner: ρ 𝕣 ꪜ 𝕣 अब्बू ☽ (@praveerfucks)
+Bot: @bhavicgulam3  |  Owner: ρ 𝕣 ꪜ 𝕣 अब्बू ☽ (@praveerfucks)
 
 This single file contains EVERYTHING: the command engine AND the
 live Instagram runner. There is no separate engine file, no demo
@@ -102,8 +102,8 @@ import urllib.request
 # --------------------------------------------------------------------------
 
 OWNER_NAME = "PRVR"
-OWNER_USERNAME = "praveerfucks"          # owner account (always an admin)
-BOT_USERNAME = "prvrkengluckyleng"            # the bot / userbot account
+OWNER_USERNAME = "twesty.12"          # owner account (always an admin)
+BOT_USERNAME = "bhavicgulam3"            # the bot / userbot account
 TZ = ZoneInfo("Asia/Kolkata")
 
 DSAY_MAX_SENDS = 1000              # !dsay ceiling per bot - RP's explicit
