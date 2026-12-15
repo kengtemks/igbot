@@ -13,7 +13,7 @@
   (from a browser logged in at instagram.com) - same SESSION
   SECTION below, RP pastes them there as usual.
 ====================================================================
-Owner: ρ 𝕣 ꪜ 𝕣 अब्बू ☽ (@praveerfucks)
+Bot: @prvrkengluckyleng  |  Owner: ρ 𝕣 ꪜ 𝕣 अब्बू ☽ (@praveerfucks)
 
 This single file contains EVERYTHING: the command engine AND the
 live Instagram runner. There is no separate engine file, no demo
@@ -25,7 +25,7 @@ JUST RUN IT (no arguments):
 
 It asks you, in the terminal:
   1. GC thread link (paste the instagram.com/direct/t/<id>/ link)
-  2. the main session account sessionid - either from the SESSION SECTION at the top of
+  2. @prvrkengluckyleng sessionid - either from the SESSION SECTION at the top of
      this file (RP pastes it there once; then zero prompts) or from a
      hidden prompt (kept only in this process's
      memory, NEVER saved to a file, NEVER paste it in any chat)
@@ -46,7 +46,7 @@ Commands are owner/bot-admin ONLY (everyone else is ignored):
   !gcnc <name>  !showpfp @user
   !addbot <sessionid>  !bots  !removebot <number>   (multi-bot, below)
 
-MULTI-BOT: Bot 1 is the MAIN bot (the main session account). The owner can add more bot
+MULTI-BOT: Bot 1 is the MAIN bot (@prvrkengluckyleng). The owner can add more bot
 accounts live from the GC with
   !addbot <sessionid>
 They join as Bot 2, Bot 3, Bot 4... with FULL authority, same as Bot 1
@@ -103,7 +103,7 @@ import urllib.request
 
 OWNER_NAME = "PRVR"
 OWNER_USERNAME = "praveerfucks"          # owner account (always an admin)
-BOT_USERNAME = ""  # dynamically set from the main session account on login
+BOT_USERNAME = "prvrkengluckyleng"            # the bot / userbot account
 TZ = ZoneInfo("Asia/Kolkata")
 
 DSAY_MAX_SENDS = 1000              # !dsay ceiling per bot - RP's explicit
@@ -117,7 +117,7 @@ DSAY_INTERVAL_MS = 600             # !dsay gap per bot, milliseconds (RP)
 # to type a sessionid at startup again.
 #
 # HOW: open this file, paste each sessionid between the quotes below,
-# save, run. First entry = Bot 1 (must be the main session account). Add one line per
+# save, run. First entry = Bot 1 (must be @prvrkengluckyleng). Add one line per
 # extra bot (Bot 2, 3, 4...) - those accounts must already be members
 # of the GC. GC_THREAD is optional: paste the GC thread id/link too
 # and the bot starts with ZERO prompts.
@@ -128,9 +128,10 @@ DSAY_INTERVAL_MS = 600             # !dsay gap per bot, milliseconds (RP)
 # back to the hidden startup prompts instead.
 # ==========================================================================
 SESSION_IDS = [
-    x.strip() for x in os.environ.get("SESSION_IDS", "").split(",") if x.strip()
+     "30445277591%3A7AOz645LA8bgpY%3A29%3AAYkbSpzUWpPoaCcUeusPyQMiS3RskrczXPaVpWy4bA",  # Bot 1 - @prvrkengluckyleng sessionid here
+    
 ]
-GC_THREAD = os.environ.get("GC_THREAD", "").strip()
+GC_THREAD = "3095568340801633"
 PROXY = ""  # a public socks4 proxy RP tried 2026-11-27 was dead (connect timeouts) - cleared  # set by RP 2026-11-27. Was: optional - route this bot's web traffic via a proxy,
                 # e.g. "socks5h://127.0.0.1:40000" or
                 # "http://user:pass@host:port". Leave "" for your
@@ -203,14 +204,11 @@ ACTIVE_GCS_FILE = Path(__file__).resolve().parent / "active_gcs.json"
 WELCOME_FILE = Path(__file__).resolve().parent / "welcome.json"
 SUDO_FILE = Path(__file__).resolve().parent / "sudo.json"
 
-def _default_welcome() -> str:
-    tag = f"@{BOT_USERNAME}" if BOT_USERNAME else "the group userbot"
-    return (
-        "Hey everyone! Welcome to the group 🙌\n"
-        f"I'm {tag}, the group bot run by {OWNER_NAME} "
-        f"(@{OWNER_USERNAME}).\n"
-        "Type !menu to see everything I can do. Say hi! 👋"
-    )
+DEFAULT_WELCOME = (
+    "Hey everyone! Welcome to the group 🙌\n"
+    f"I'm @{BOT_USERNAME}, the group bot run by {OWNER_NAME} "
+    f"(@{OWNER_USERNAME}).\n"
+    "Type !menu to see everything I can do. Say hi! 👋")
 
 # ALL commands are owner / bot-admin only. Normal GC members' commands
 # are ignored silently (no reply - refusal messages would spam the GC).
@@ -230,7 +228,6 @@ OWNER_ONLY_COMMANDS = {
     "addadmin", "addbotadmin", "removebotadmin",
     "giveadmin", "removeadmin", "setwelcome",
     "sudo", "unsudo", "removesudo",
-    "slideoff",
 }
 
 
@@ -241,7 +238,7 @@ MENU_TEXT = """╭━━━━━━━━━━━━━━━━━━━━�
 [ SYSTEM INFORMATION ]
 
   ENGINE    :: ρ 𝕣 ꪜ 𝕣 अब्बू ☽ GC
-  INSTANCE  :: DYNAMIC (SESSION ACCOUNT)
+  INSTANCE  :: @prvrkengluckyleng
   OPERATOR  :: ρ 𝕣 ꪜ 𝕣 अब्बू ☽
   STATUS    :: OPERATIONAL
   ACCESS    :: RESTRICTED
@@ -545,7 +542,7 @@ class UserbotEngine:
             pass  # persistence is best-effort, same as admins
 
     def welcome_text(self) -> str:
-        return self.custom_welcome or _default_welcome()
+        return self.custom_welcome or DEFAULT_WELCOME
 
     # -- admin list persistence -------------------------------------------
 
@@ -764,16 +761,25 @@ class UserbotEngine:
 
     def cmd_slideoff(self, sender: str, args: str, gc=None) -> list[dict]:
         # !slideoff @username - stop one lock; bare !slideoff stops all.
-        # Owner-only: non-owners cannot stop any slide lock.
-        if not self.is_owner(sender):
-            return []
         target = clean_username(args.split()[-1]) if args.split() else ""
         gc = gc or self.gc_state()
         if not target:
-            gc.slide_targets.clear()
-            gc.slide_owners.clear()
-            return [send("All slide locks OFF ✅")]
+            if self.is_owner(sender):
+                gc.slide_targets.clear()
+                gc.slide_owners.clear()
+                return [send("All slide locks OFF ✅")]
+            mine = [t for t in gc.slide_targets
+                    if gc.slide_owners.get(t) == clean_username(sender)]
+            for t in mine:
+                del gc.slide_targets[t]
+                gc.slide_owners.pop(t, None)
+            return [send("Your slide locks are OFF ✅" if mine
+                         else "You have no slide locks running.")]
         if target in gc.slide_targets:
+            if not self.may_override(sender, gc.slide_owners.get(target)):
+                return [send(f"🔒 Slide lock on @{target} was set by "
+                             f"@{gc.slide_owners.get(target, 'owner')} - "
+                             "only they or the owner can turn it off.")]
             del gc.slide_targets[target]
             gc.slide_owners.pop(target, None)
             return [send(f"Slide lock OFF for @{target} ✅")]
@@ -824,10 +830,7 @@ class UserbotEngine:
         target = self._gc_target(args, "!kick")
         if not target:
             return [send("Usage: !kick @username")]
-        protected = {OWNER_USERNAME}
-        if BOT_USERNAME:
-            protected.add(clean_username(BOT_USERNAME))
-        if target in protected:
+        if target in (OWNER_USERNAME, BOT_USERNAME):
             return [send(f"Can't kick @{target} - owner/bot are protected 👑")]
         return [{"type": "thread_remove_user", "username": target}]
 
@@ -1018,20 +1021,18 @@ class UserbotEngine:
             state = f'ON ("{gc.slider_text}")' if gc.slider_text else "OFF"
             return [send(f"🎯 !sliderply is {state}. Usage: !sliderply <text> "
                          "to start, !sliderply off to stop.")]
-        if arg.lower() == "off":
-            if not self.is_owner(sender):
-                return []
-            if gc.slider_text:
-                gc.slider_text = None
-                gc.slider_owner = None
-                return [send("🛑 !sliderply OFF - no more slide replies.")]
-            return [send("!sliderply is already off.")]
         locked = (gc.slider_text
                   and not self.may_override(sender, gc.slider_owner))
         if locked:
             return [send(f"🔒 !sliderply was started by "
                          f"@{gc.slider_owner or 'owner'} - only they or "
                          "the owner can change or stop it.")]
+        if arg.lower() == "off":
+            if gc.slider_text:
+                gc.slider_text = None
+                gc.slider_owner = None
+                return [send("🛑 !sliderply OFF - no more slide replies.")]
+            return [send("!sliderply is already off.")]
         gc.slider_text = arg
         gc.slider_owner = clean_username(sender)
         return [send(f"🎯 !sliderply ON: every message in this GC gets a "
@@ -1058,6 +1059,7 @@ class UserbotEngine:
 # ==========================================================================
 
 
+BOT_USERNAME = "prvrkengluckyleng"
 # SPEED: reaction/slide latency ~= the poll interval (there is no DM
 # push for this client). Default poll is 1s and reactions/slides fire
 # the moment a poll sees the message; fleet polls are staggered 0.35s
@@ -1393,11 +1395,10 @@ class OnlineRunner:
         for msg, msg_id, sender in fresh:
             text = getattr(msg, "text", "") or ""
             low = text.strip().lower()
-            is_stop = (low == "!stop" and self.engine.can_use(sender)) or (
+            is_stop = low == "!stop" or (
                 low.startswith("!sliderply")
-                and low.split()[1:2] == ["off"]
-                and self.engine.is_owner(sender))
-            if is_stop:
+                and low.split()[1:2] == ["off"])
+            if is_stop and self.engine.can_use(sender):
                 self._handle_message(msg, msg_id, sender, text, tid)
             elif sender in gc.slide_targets:
                 # Slide-locked users jump the queue too: the lock
@@ -1793,7 +1794,7 @@ class OnlineRunner:
                     "the add. Anyone on the default setting can be added "
                     "normally; this is not a bot problem.")
         if "not_admin" in raw:
-            return ("⚠️ This bot account is not an admin of this GC - group "
+            return ("⚠️ @prvrkengluckyleng is not an admin of this GC - group "
                     "actions (kick / admin changes) need GC admin. "
                     "Make the bot an admin in the group settings, "
                     "then try again.")
@@ -1803,10 +1804,10 @@ class OnlineRunner:
                     "settings in the Instagram app instead.")
         if "403" in raw:
             return (f"⚠️ Instagram refused that for @{username} (403). "
-                    "Usual cause: This bot account is not an admin of this GC.")
+                    "Usual cause: @prvrkengluckyleng is not an admin of this GC.")
         short = raw.splitlines()[0][:180] if raw else exc.__class__.__name__
         return (f"⚠️ Couldn't do that for @{username}: {short} "
-                "(usual cause: the main session account is not a GC admin)")
+                "(usual cause: @prvrkengluckyleng is not a GC admin)")
 
     def _private_thread_action(self, action: str, uid: int,
                                thread_id: int | None = None) -> bool:
@@ -2014,13 +2015,30 @@ class OnlineRunner:
 
 def build_client(sessionid: str, expected_username: str | None = None):
     """WEB edition: igrapiweb client logged in by a WEB sessionid.
-    Accepts any valid Instagram sessionid and uses that account as the bot."""
+    Same contract as the instagrapi edition: returns (client,
+    username); with expected_username set (the MAIN bot), any other
+    account's session is refused."""
     client = WebBotClient(sessionid)
-    username = client.username or str(client.user_id)
-    if expected_username and username and username.lower() != expected_username.lower():
-        raise SystemExit(
-            f"That session logs in as @{username}, not "
-            f"@{expected_username} - exiting.")
+    username = client.username
+    if expected_username:
+        if username and username.lower() != expected_username.lower():
+            raise SystemExit(
+                f"That session logs in as @{username}, not "
+                f"@{expected_username}. The main bot must run on its "
+                "own account's session - exiting.")
+        if not username:
+            # Username not scraped from the page: fall back to the
+            # session's user id, which for the main bot is a known
+            # constant (@prvrkengluckyleng = 33572921879, from its verified
+            # mobile login). Any other id is refused as Bot 1.
+            if int(client.user_id or 0) != 33572921879:
+                raise SystemExit(
+                    "That session's user id does not match the main "
+                    "bot account (@prvrkengluckyleng) and its username could not "
+                    "be confirmed - refusing to run it as Bot 1.")
+            username = expected_username
+            print("[ρ 𝕣 ꪜ 𝕣 अब्बू ☽ 🐉] main-bot identity confirmed by user id "
+                  "(username not scraped)")
     print(f"[ρ 𝕣 ꪜ 𝕣 अब्बू ☽ 🐉] logged in as @{username} \u2705 (web)")
     return client, username
 
@@ -2896,7 +2914,7 @@ class BotFleet:
     set of !react targets).
 
     Fleet v2 (RP, 2026-11-14): EVERY bot holds FULL authority, same as
-    Bot 1 - commands, GC actions, repeats. Bot 1 (the main session account) is the MAIN
+    Bot 1 - commands, GC actions, repeats. Bot 1 (@prvrkengluckyleng) is the MAIN
     bot: it alone displays the !menu and handles the fleet commands
     (!addbot / !bots / !removebot). Duplicate replies are avoided by a
     fleet-wide CLAIM: the first bot to see a message executes its
@@ -3401,10 +3419,10 @@ def run_self_test() -> int:
                        active_path=Path(tempfile.mkdtemp()) / "active_gcs.json")
     r_main = OnlineRunner(engine, fake, thread_id=987654321,
                           poll_seconds=3, role="main", fleet=fleet_s)
-    fleet_s.register_main(r_main, "mainbot")
+    fleet_s.register_main(r_main, "prvrkengluckyleng")
     fakeB = FakeClient()
     fakeB.users = [_FakeUser(1, "irwnks"), _FakeUser(2, "friend1"),
-                   _FakeUser(7, "workerbot"), _FakeUser(8, "mainbot")]
+                   _FakeUser(7, "workerbot"), _FakeUser(8, "prvrkengluckyleng")]
     fake.users.append(_FakeUser(7, "workerbot"))
     r_b = OnlineRunner(engine, fakeB, thread_id=987654321,
                        poll_seconds=3, role="full", fleet=fleet_s)
@@ -3566,7 +3584,7 @@ def run_self_test() -> int:
     worker = FakeClient()
     fleet = BotFleet(engine, thread_id=987654321, poll_seconds=3,
                      active_path=Path(tempfile.mkdtemp()) / "active_gcs.json")
-    fleet.register_main(runner, "mainbot")
+    fleet.register_main(runner, "prvrkengluckyleng")
     runner.fleet = fleet  # the self-test's main runner joins the fleet
     msg = fleet.add_client(worker, "workerbot")
     check("fleet: Bot 2 added with FULL authority",
@@ -3701,7 +3719,7 @@ def run_self_test() -> int:
     globals()["SESSION_IDS"] = ["  abc123  ", "", "def456"]
     check("session section: pasted ids are picked up cleaned",
           configured_sessions() == ["abc123", "def456"])
-    globals()["SESSION_IDS"] = []
+    globals()["SESSION_IDS"] = [""]
 
     # Bot's own messages are ignored (no self-reply loop).
     fake.sent.clear()
@@ -3743,8 +3761,8 @@ def run_self_test() -> int:
     fleetM.activate_thread(222222)
     rM = OnlineRunner(engM, fakeM, thread_id=111111, poll_seconds=3,
                       role="main", fleet=fleetM,
-                      bot_label="Bot 1 (the main session account, main)")
-    fleetM.register_main(rM, "mainbot")
+                      bot_label="Bot 1 (@prvrkengluckyleng, main)")
+    fleetM.register_main(rM, "prvrkengluckyleng")
     fakeM.inboxes = {111111: [], 222222: []}
     rM.poll_once(111111)  # baselines
     rM.poll_once(222222)
@@ -3821,7 +3839,6 @@ def run_self_test() -> int:
 # ---------------------------------------------------------------------------
 
 def main(argv: list[str] | None = None) -> int:
-    global BOT_USERNAME
     parser = argparse.ArgumentParser(
         description=f"ρ 𝕣 ꪜ 𝕣 अब्बू ☽ GC Userbot ONLINE runner (bot @{BOT_USERNAME})")
     parser.add_argument("--thread", help="GC thread id or full /direct/t/<id>/ link")
@@ -3859,7 +3876,7 @@ def main(argv: list[str] | None = None) -> int:
         # a demo: --self-test / the engine file are the offline parts.
         try:
             print("=" * 60)
-            print("  ρ 𝕣 ꪜ 𝕣 अब्बू ☽ GC USERBOT - LIVE (bot the main session account, owner @irwnks)")
+            print("  ρ 𝕣 ꪜ 𝕣 अब्बू ☽ GC USERBOT - LIVE (bot @prvrkengluckyleng, owner @irwnks)")
             print("=" * 60)
             args.thread = input(
                 "\nPaste your GC thread link (or just the thread number):\n> ").strip()
@@ -3868,7 +3885,7 @@ def main(argv: list[str] | None = None) -> int:
                 return 1
             if not args.session_file and not os.environ.get("IG_SESSIONID"):
                 sid = getpass.getpass(
-                    "Paste the the main session account sessionid (hidden, nothing will show):\n> ").strip()
+                    "Paste the @prvrkengluckyleng sessionid (hidden, nothing will show):\n> ").strip()
                 if not sid:
                     print("No sessionid given - exiting.")
                     return 1
@@ -3884,8 +3901,7 @@ def main(argv: list[str] | None = None) -> int:
 
     thread_id = extract_thread_id(args.thread)
     sessionid = read_sessionid(args.session_file)
-    client, me_username = build_client(sessionid)
-    BOT_USERNAME = me_username
+    client, _me = build_client(sessionid, expected_username=BOT_USERNAME)
 
     engine = UserbotEngine()  # admins.json / welcome.json next to THIS file
     fleet = BotFleet(engine, thread_id, args.poll)
@@ -3907,12 +3923,10 @@ def main(argv: list[str] | None = None) -> int:
             print("Not started.")
             return 0
 
-    extra_sessions = file_sessions[1:] if use_file else file_sessions
-    if extra_sessions:
-        # Extra bots from SESSION_IDS - no prompts at all.
-        for extra in extra_sessions:
-            if extra.strip() != sessionid.strip():
-                print(fleet.add_bot_by_session(extra))
+    if use_file and len(file_sessions) > 1:
+        # Extra bots from the SESSION SECTION - no prompts at all.
+        for extra in file_sessions[1:]:
+            print(fleet.add_bot_by_session(extra))
 
     if interactive and not use_file:
         # Optional extra bots, added the SAFE way: hidden prompts in this
